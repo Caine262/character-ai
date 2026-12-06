@@ -175,9 +175,10 @@ class Handler(BaseHTTPRequestHandler):
                 GROQ_URL,
                 data=payload,
                 headers={
-                    "Content-Type": "application/json",
-                    "Authorization": "Bearer " + API_KEY
-                },
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + API_KEY,
+            "User-Agent": "CaineAssistant/1.0"
+            },
                 method="POST"
             )
 
