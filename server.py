@@ -196,7 +196,7 @@ class Handler(BaseHTTPRequestHandler):
 
             if not reply:
                 self.send_json(502, {
-                    "error": "The model returned an empty response"
+    "error": "Groq вернул HTTP " + str(error.code)
                 })
                 return
 
