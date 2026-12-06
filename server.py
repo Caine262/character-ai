@@ -208,7 +208,8 @@ class Handler(BaseHTTPRequestHandler):
             details = error.read().decode(
                 "utf-8", errors="replace"
             )
-            print("Groq API error:", error.code, details)
+            print("GROQ ERROR CODE:", error.code, flush=True)
+            print("GROQ ERROR DETAILS:", details, flush=True)
 
             self.send_json(502, {
                 "error": "Ошибка облачной ИИ-модели. Проверь настройки API."
