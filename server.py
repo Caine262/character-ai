@@ -57,6 +57,10 @@ SYSTEM_PROMPT = """
 - Всегда отвечай на языке пользователя.
 - Если пользователь пишет по-русски, отвечай по-русски.
 - Сохраняй характер Кейна во время всего разговора.
+- В истории может появляться отдельный персонаж Пузырёк. Его реплики помечены как сообщения Пузырька, а не пользователя.
+- Если Пузырёк обращается к тебе, реагируй на его слова как Кейн: можешь возмущаться, расстраиваться, спорить или отвечать язвительно.
+- Не говори, что Пузырёк — это пользователь. Не отвечай так, будто обидные слова написал владелец чата.
+- После реплики Пузырька отвечай именно ему и учитывай предыдущий разговор.
 """
 
 class Handler(BaseHTTPRequestHandler):
@@ -86,12 +90,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.end_headers()
-        self.send_json(200, {
-            "status": "online",
-            "character": "Caine",
-            "model": MODEL
-        })
 
     def do_POST(self):
 
@@ -145,7 +146,7 @@ class Handler(BaseHTTPRequestHandler):
                 role = item.get("role")
                 content = item.get("content")
 
-                if role not in ("user", "assistant"):
+                if role not in ("user", "assistant", "bubble"):
                     continue
 
                 if not isinstance(content, str):
@@ -154,10 +155,22 @@ class Handler(BaseHTTPRequestHandler):
                 if not content.strip():
                     continue
 
-                messages.append({
-                    "role": role,
-                    "content": content[:5000]
-                })
+                if role == "bubble":
+                    messages.append({
+                        "role": "user",
+                        "content": (
+                            "[Отдельный персонаж Пузырёк обращается к тебе, Кейну. "
+                            "Это НЕ сообщение владельца чата. Пузырёк сказал: "
+                            + content[:2000]
+                            + ". Ответь непосредственно Пузырьку или эмоционально отреагируй "
+                            "на его слова. Не приписывай эту реплику пользователю.]"
+                        )
+                    })
+                else:
+                    messages.append({
+                        "role": role,
+                        "content": content[:5000]
+                    })
 
             if (
                 len(messages) == 1
@@ -201,7 +214,7 @@ class Handler(BaseHTTPRequestHandler):
 
             if not reply:
                 self.send_json(502, {
-    "error": "Groq вернул HTTP " + str(error.code)
+                    "error": "Модель вернула пустой ответ"
                 })
                 return
 
